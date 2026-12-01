@@ -14,6 +14,10 @@ pub const MAX_DRAWS: usize = 2_000;
 pub const MAX_TRIANGLES: usize = 500_000;
 pub const MAX_MESHES: usize = 1_000;
 pub const MAX_VERTICES: usize = 1_000_000;
+/// Fields, the copies in all of them together, and the triangles of one field's mesh.
+pub const MAX_FIELDS: usize = 16;
+pub const MAX_PLACES: usize = 250_000;
+pub const MAX_FIELD_TRIANGLES: usize = 2_000;
 pub const MAX_HUD_ITEMS: usize = 256;
 pub const MAX_HUD_TEXT: usize = 4_096;
 
@@ -47,6 +51,8 @@ pub struct Sim {
     prev: u32,
     meshes_checked: usize,
     vertices: usize,
+    fields_checked: usize,
+    places: usize,
     map: Option<Aabb>,
     stats: Stats,
 }
@@ -60,7 +66,7 @@ impl Sim {
             min: vec3(a.min.x.min(b.min.x), a.min.y.min(b.min.y), a.min.z.min(b.min.z)),
             max: vec3(a.max.x.max(b.max.x), a.max.y.max(b.max.y), a.max.z.max(b.max.z)),
         });
-        Sim { w, prev: 0, meshes_checked: 0, vertices: 0, map, stats: Stats::default() }
+        Sim { w, prev: 0, meshes_checked: 0, vertices: 0, fields_checked: 0, places: 0, map, stats: Stats::default() }
     }
 
     pub fn stats(&self) -> Stats {
@@ -161,6 +167,27 @@ impl Sim {
         self.meshes_checked = meshes.len();
         if self.vertices > MAX_VERTICES {
             return Err(format!("{} vertices, budget is {MAX_VERTICES}", self.vertices));
+        }
+
+        let fields = w.fields();
+        if fields.len() > MAX_FIELDS {
+            return Err(format!("{} fields, budget is {MAX_FIELDS}", fields.len()));
+        }
+        for (i, f) in fields.iter().enumerate().skip(self.fields_checked) {
+            let Some(m) = meshes.get(f.mesh.index()) else {
+                return Err(format!("field {i} is of unknown mesh {}", f.mesh.index()));
+            };
+            if m.triangles() > MAX_FIELD_TRIANGLES {
+                return Err(format!("the mesh of field {i} has {} triangles, budget is {MAX_FIELD_TRIANGLES}", m.triangles()));
+            }
+            if !f.places.iter().all(|p| p.pos.is_finite() && p.yaw.is_finite() && p.size > 0.0 && p.size < 1e3) {
+                return Err(format!("field {i} has a place that is not a number, or a size outside 0 to 1000"));
+            }
+            self.places += f.places.len();
+        }
+        self.fields_checked = fields.len();
+        if self.places > MAX_PLACES {
+            return Err(format!("{} copies in fields, budget is {MAX_PLACES}", self.places));
         }
 
         let draws = w.draws();

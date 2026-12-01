@@ -168,7 +168,7 @@ fn no_leak() -> Outcome {
     let mut s = Sim::new(5);
     s.fuzz(5, 60 * 60, |_| {})?;
     let before = crate::live_bytes();
-    let (colliders, meshes) = (s.w.colliders().len(), s.w.meshes().len());
+    let (colliders, meshes, fields) = (s.w.colliders().len(), s.w.meshes().len(), s.w.fields().len());
     s.fuzz(6, 5 * 60 * 60, |_| {})?;
     keep(&s);
     let grew = crate::live_bytes().saturating_sub(before);
@@ -176,6 +176,7 @@ fn no_leak() -> Outcome {
     // The world is static: what exists after a minute of play is all there is.
     need(s.w.colliders().len() == colliders, || format!("collider count grew during play: {colliders} to {}", s.w.colliders().len()))?;
     need(s.w.meshes().len() == meshes, || format!("mesh count grew during play: {meshes} to {}", s.w.meshes().len()))?;
+    need(s.w.fields().len() == fields, || format!("field count grew during play: {fields} to {}", s.w.fields().len()))?;
     need(grew <= MAX_LEAK_BYTES, || format!("heap grew by {grew} bytes over five minutes of play"))
 }
 

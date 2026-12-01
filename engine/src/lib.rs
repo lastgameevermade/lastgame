@@ -17,6 +17,9 @@
 //!   `lg_mesh_vertices(i)` points at 9 f32s per vertex (pos, normal, colour),
 //!   `lg_mesh_vertices_len(i)` counts f32s; `lg_mesh_indices(i)` points at u32s,
 //!   `lg_mesh_indices_len(i)` counts them.
+//! - Fields only ever get added too. For each index below `lg_field_count()`:
+//!   `lg_field_mesh(i)` is the mesh index, `lg_field_places(i)` points at 5 f32s
+//!   per copy (pos xyz, yaw, size), `lg_field_places_len(i)` counts f32s.
 
 use api::{Hud, Input, SAMPLE_RATE, World};
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -189,4 +192,24 @@ pub extern "C" fn lg_mesh_indices(i: u32) -> *const u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn lg_mesh_indices_len(i: u32) -> u32 {
     state().world.meshes()[i as usize].indices.len() as u32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn lg_field_count() -> u32 {
+    state().world.fields().len() as u32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn lg_field_mesh(i: u32) -> u32 {
+    state().world.fields()[i as usize].mesh.index() as u32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn lg_field_places(i: u32) -> *const f32 {
+    state().world.fields()[i as usize].places.as_ptr() as *const f32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn lg_field_places_len(i: u32) -> u32 {
+    state().world.fields()[i as usize].places.len() as u32 * 5
 }

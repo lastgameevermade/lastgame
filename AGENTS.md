@@ -29,6 +29,10 @@ Read `api/src/lib.rs` first. It is short, and it is everything you can use:
 - **Static colliders:** `add_collider`, only in `init`, because the world does
   not grow during play.
 - **Meshes and draws.**
+- **Fields:** `add_field`, only in `init`: many copies of one mesh that never
+  move, like the trees of a forest. They cost no draws. The renderer draws
+  the near ones as the mesh and the far ones as impostors (press I in the
+  game to see them), so a field can hold a hundred thousand copies.
 - **Light and sky** (`w.light`).
 - **HUD:** `hud_rect`, `hud_text`, `number_text`.
 - **Sound:** `audio_mut`, 800 samples a tick at 48 kHz. Add to the buffer,
@@ -123,11 +127,13 @@ checker as CI.
 - **Budgets in total:**
   - 1,000 meshes,
   - 1,000,000 vertices,
+  - 16 fields with 250,000 copies between them, and 2,000 triangles for a
+    field's mesh,
   - 256 MiB of memory,
   - 1 ms of simulation per tick on average.
 - **No growth during play:**
   - The heap may grow at most 256 KiB over five minutes of play.
-  - Colliders and meshes may not be added after the first minute.
+  - Colliders, meshes and fields may not be added after the first minute.
   - A tick may not cost twice as much after five minutes as after one.
 
 ## Rules reviewers enforce
