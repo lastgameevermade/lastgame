@@ -73,9 +73,11 @@ fn clear(w: &World, target: Vec3, eye: Vec3) -> Vec3 {
 
 pub fn update(w: &mut World) {
     let a = w.avatar;
+    // The camera follows over the ground and stays level through a jump, so the jump shows.
+    let at = vec3(a.pos.x, 0.0, a.pos.z);
     let (dist, height, look) = if a.driving { (9.0, 3.8, 1.2) } else { (5.5, 2.6, 1.5) };
-    let want = a.pos - Vec3::from_yaw(a.yaw) * dist + vec3(0.0, height, 0.0);
-    let target = a.pos + vec3(0.0, look, 0.0);
+    let want = at - Vec3::from_yaw(a.yaw) * dist + vec3(0.0, height, 0.0);
+    let target = at + vec3(0.0, look, 0.0);
     w.with::<Follow, _>(|f, w| {
         let eye = if f.ready { f.eye.lerp(want, 0.1) } else { want };
         f.eye = clear(w, target, eye);
