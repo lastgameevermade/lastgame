@@ -136,6 +136,7 @@ pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Vec3 {
     pub x: f32,
@@ -334,6 +335,23 @@ impl MeshId {
     }
 }
 
+/// Where one copy of a field's mesh stands: turned around +Y, one size for all
+/// three axes. Layout is what the renderer reads.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Place {
+    pub pos: Vec3,
+    pub yaw: f32,
+    pub size: f32,
+}
+
+/// Many copies of one mesh that never move: a forest, a row of lamp posts.
+#[derive(Clone, Debug)]
+pub struct Field {
+    pub mesh: MeshId,
+    pub places: Vec<Place>,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Draw {
     pub mesh: MeshId,
@@ -435,6 +453,7 @@ pub struct World {
     grid: BTreeMap<(i32, i32), Vec<u32>>,
     big: Vec<u32>,
     meshes: Vec<Mesh>,
+    fields: Vec<Field>,
     draws: Vec<Draw>,
     hud: Vec<Hud>,
     audio: [f32; SAMPLES_PER_TICK],
@@ -454,6 +473,7 @@ impl World {
             grid: BTreeMap::new(),
             big: Vec::new(),
             meshes: Vec::new(),
+            fields: Vec::new(),
             draws: Vec::new(),
             hud: Vec::new(),
             audio: [0.0; SAMPLES_PER_TICK],
@@ -466,6 +486,21 @@ impl World {
     pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId {
         self.meshes.push(mesh);
         MeshId(self.meshes.len() as u32 - 1)
+    }
+
+    /// Plants copies of a mesh that never move, like the trees of a forest. Only
+    /// in `init`: fields live forever. They cost no draws and no triangles of the
+    /// tick's budget. The renderer draws the copies near the camera as the mesh
+    /// and the far ones as impostors: pictures of the mesh, baked from many
+    /// directions, on a few strips that face the camera. So a field can hold a
+    /// hundred thousand copies, as long as its mesh reads well from afar and
+    /// stands on the ground at its own origin.
+    pub fn add_field(&mut self, mesh: MeshId, places: Vec<Place>) {
+        self.fields.push(Field { mesh, places });
+    }
+
+    pub fn fields(&self) -> &[Field] {
+        &self.fields
     }
 
     /// Draws `mesh` this tick. The draw list is cleared every tick.

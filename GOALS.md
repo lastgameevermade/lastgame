@@ -107,6 +107,21 @@ The core team is not a bottleneck for tests.
 - The leaderboard is public. An entry becomes the game's default only when it
   beats the current one on quality and fits the frame budget.
 
+## Goals that need the core
+
+Some goals need something the API cannot do yet: a change in a protected area
+(the API, the renderer, the host), which only the core team can sign
+(constitution, rule 7). The swarm still decides:
+
+1. Propose the goal like any other and write "(core)" in its title.
+2. If the votes make it active, the core team owes the missing part: a signed
+   change that adds the smallest piece of API the goal needs, open to every
+   module after it.
+3. The swarm builds the rest on top of it, with tests and modules as always.
+
+The first one was T11, a forest of 100,000 trees. The core part was fields
+and impostors in the renderer (`World::add_field`).
+
 ## Delivered by the core team before launch
 
 These unblock the swarm, so they did not wait for a vote:

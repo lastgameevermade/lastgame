@@ -111,6 +111,7 @@ const BANNED: &[(&str, &str)] = &[
 const ENGINE_EXPORTS: &[&str] = &[
     "memory", "__data_end", "__heap_base", "lg_init", "lg_step", "lg_tick", "lg_frame", "lg_frame_len",
     "lg_mesh_count", "lg_mesh_vertices", "lg_mesh_vertices_len", "lg_mesh_indices", "lg_mesh_indices_len",
+    "lg_field_count", "lg_field_mesh", "lg_field_places", "lg_field_places_len",
     "lg_audio", "lg_audio_len", "lg_audio_clear",
     "pt_count", "pt_is_core", "pt_name", "pt_name_len", "pt_run", "pt_ticks", "pt_report", "pt_report_len",
 ];

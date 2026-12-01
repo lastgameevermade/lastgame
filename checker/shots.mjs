@@ -3,13 +3,16 @@
 // input. Then it draws the frame on the CPU the way web/main.js does (same
 // camera math, light, fog and sky; no HUD, no antialiasing) from a few fixed
 // views, writes <view>-before/after/diff.png and prints METRIC visual_change
-// <percent of pixels that changed, over all views>, then DONE.
+// <percent of pixels that changed, over all views>, then DONE. Copies in fields
+// are drawn as their mesh, the nearest FIELD_COPIES within FIELD_REACH metres of
+// the view: enough to see that a field changed, not the far impostors.
 //   node checker/shots.mjs <before.wasm> <after.wasm> <out dir>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
 const W = 320, H = 180, TICKS = 120;
 const THRESHOLD = 8; // a pixel changed if any channel moved by more than this (of 255)
+const FIELD_REACH = 150, FIELD_COPIES = 1500;
 // `game` is the game's own camera at that tick, what a player sees first. The
 // others are fixed in the world, around the spawn: the player starts at
 // (-7, 0, 10) (character::SPAWN), next to the car at (-4, 0, 10) (car::SPAWN),
@@ -46,7 +49,21 @@ async function scene(file) {
     const d = take(17);
     if (meshes[d[0]]) draws.push({ mesh: meshes[d[0]], m: d.subarray(1) });
   }
-  return { camera, light, draws };
+  const places = [];
+  for (let i = 0, n = x.lg_field_count(); i < n; i++) {
+    const mesh = meshes[x.lg_field_mesh(i)], p = new Float32Array(x.memory.buffer, x.lg_field_places(i), x.lg_field_places_len(i));
+    for (let k = 0; mesh && k + 4 < p.length; k += 5) places.push({ mesh, at: p.subarray(k, k + 5) });
+  }
+  return { camera, light, draws, places };
+}
+
+// The copies of fields near `eye`, as draws: the matrix is Mat4::from_pos_yaw_scale.
+function copies(places, eye) {
+  const far = (p) => Math.hypot(p.at[0] - eye[0], p.at[2] - eye[2]);
+  return places.filter((p) => far(p) < FIELD_REACH).sort((a, b) => far(a) - far(b)).slice(0, FIELD_COPIES).map(({ mesh, at: [px, py, pz, yaw, size] }) => {
+    const c = Math.cos(yaw) * size, n = Math.sin(yaw) * size;
+    return { mesh, m: [c, 0, -n, 0, 0, size, 0, 0, n, 0, c, 0, px, py, pz, 1] };
+  });
 }
 
 // Column-major matrices, as in web/main.js.
@@ -133,7 +150,7 @@ function render(s, view) {
     for (let k = 1; k + 1 < s.length; k++) raster(s[0], s[k], s[k + 1]);
   };
 
-  for (const { mesh: { v, ix }, m } of s.draws) {
+  for (const { mesh: { v, ix }, m } of s.draws.concat(copies(s.places, eye))) {
     const n = Math.floor(v.length / 9), t = new Float64Array(n * V);
     for (let i = 0; i < n; i++) {
       const [x, y, z, nx, ny, nz] = v.subarray(i * 9, i * 9 + 6);
