@@ -506,6 +506,10 @@ function mul(a, b) {
 
 const rgba = (r, g, b, a) => `rgba(${[r, g, b].map((v) => Math.round(Math.min(Math.max(v, 0), 1) * 255)).join(',')},${Math.min(Math.max(a, 0), 1)})`;
 
+// O lifts the camera to a bird's view of where the player is, and back. Only the picture changes.
+let overview = false, lift = 0;
+addEventListener('keydown', (e) => { if (e.code === 'KeyO' && !e.repeat) overview = !overview; });
+
 function render() {
   gl.useProgram(prog);
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -514,6 +518,12 @@ function render() {
 
   const f = new Float32Array(x.memory.buffer, x.lg_frame(), x.lg_frame_len());
   const eye = [f[0], f[1], f[2]];
+  lift += ((overview ? 1 : 0) - lift) * 0.06;
+  if (lift > 1e-3) {
+    // Up and back along the way the camera looks, still looking at the same spot.
+    const dx = f[3] - eye[0], dz = f[5] - eye[2], l = Math.hypot(dx, dz) || 1;
+    eye[0] -= (dx / l) * 110 * lift; eye[1] += 95 * lift; eye[2] -= (dz / l) * 110 * lift;
+  }
   let at = 7;
   const take = (n) => { const v = f.subarray(at, at + n); at += n; return v; };
   const light = { sunDir: take(3), sun: take(3), ambient: take(3), skyLight: take(3), sky: take(3), fog: take(1)[0] };
