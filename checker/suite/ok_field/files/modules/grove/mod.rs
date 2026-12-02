@@ -1,8 +1,9 @@
-//! Grove: a field of small trees around the spawn.
+//! Grove: a field of small trees around the spawn, none inside anything solid.
 
 use alloc::vec::Vec;
 use api::*;
 
+/// After every module that builds something solid.
 pub const ORDER: i32 = 50;
 
 pub fn init(w: &mut World) {
@@ -12,8 +13,10 @@ pub fn init(w: &mut World) {
     let id = w.add_mesh(m);
     let mut places = Vec::new();
     for i in 0..400 {
-        let (x, z) = ((i % 20) as f32 * 3.0 - 30.0, (i / 20) as f32 * 3.0 - 20.0);
-        places.push(Place { pos: vec3(x, 0.0, z), yaw: i as f32, size: 1.0 });
+        let pos = vec3((i % 20) as f32 * 3.0 - 30.0, 0.0, (i / 20) as f32 * 3.0 - 20.0);
+        if !w.colliders().iter().any(|b| b.contains_xz(pos, 0.0)) {
+            places.push(Place { pos, yaw: i as f32, size: 1.0 });
+        }
     }
     w.add_field(id, places);
 }
